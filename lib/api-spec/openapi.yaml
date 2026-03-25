@@ -1,15 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Nepal Disaster Response API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User operations
+  - name: alerts
+    description: Alert operations
+  - name: disasters
+    description: Disaster operations
+  - name: stats
+    description: Statistics operations
 paths:
   /healthz:
     get:
@@ -24,7 +33,291 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error or user exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserListResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "404":
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List all alerts
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of alerts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertListResponse"
+    post:
+      operationId: createAlert
+      tags: [alerts]
+      summary: Create an alert
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAlertBody"
+      responses:
+        "201":
+          description: Alert created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertItemResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /alerts/recent:
+    get:
+      operationId: listRecentAlerts
+      tags: [alerts]
+      summary: List recent alerts
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Recent alerts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentAlertListResponse"
+
+  /disasters:
+    get:
+      operationId: listDisasters
+      tags: [disasters]
+      summary: List all disasters
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of disasters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisasterListResponse"
+    post:
+      operationId: createDisaster
+      tags: [disasters]
+      summary: Create a disaster
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDisasterBody"
+      responses:
+        "201":
+          description: Disaster created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisasterItemResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /disasters/{id}:
+    get:
+      operationId: getDisaster
+      tags: [disasters]
+      summary: Get disaster by ID
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Disaster found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisasterItemResponse"
+        "404":
+          description: Disaster not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Get dashboard statistics
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStatsResponse"
+
+  /stats/disasters-by-type:
+    get:
+      operationId: getDisastersByType
+      tags: [stats]
+      summary: Get disasters grouped by type
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Disasters by type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisastersByTypeResponse"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +327,400 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        error:
+          type: ["string", "null"]
+      required:
+        - message
+
+    RegisterBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [admin, responder, coordinator, viewer]
+        organization:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+      required:
+        - name
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        token:
+          type: string
+      required:
+        - success
+        - token
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, responder, coordinator, viewer]
+        organization:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        lastLogin:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - role
+        - isActive
+        - createdAt
+
+    UserResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/User"
+      required:
+        - success
+        - data
+
+    UserListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+      required:
+        - success
+        - count
+        - data
+
+    Alert:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        location:
+          type: string
+        severity:
+          type: string
+          enum: [Critical, High, Medium, Low]
+        status:
+          type: string
+          enum: [Active, Monitoring, Advisory, Resolved]
+        affected:
+          type: integer
+        issuedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: ["string", "null"]
+          format: date-time
+        message:
+          type: ["string", "null"]
+        createdById:
+          type: ["integer", "null"]
+        createdByName:
+          type: ["string", "null"]
+        createdByEmail:
+          type: ["string", "null"]
+      required:
+        - id
+        - type
+        - location
+        - severity
+        - status
+        - affected
+        - issuedAt
+
+    AlertItemResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/Alert"
+      required:
+        - success
+        - data
+
+    AlertListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+      required:
+        - success
+        - count
+        - data
+
+    RecentAlert:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        location:
+          type: string
+        time:
+          type: string
+        severity:
+          type: string
+          enum: [Critical, High, Medium, Low]
+        affected:
+          type: integer
+        status:
+          type: string
+          enum: [Active, Monitoring, Advisory, Resolved]
+      required:
+        - id
+        - type
+        - location
+        - time
+        - severity
+        - affected
+        - status
+
+    RecentAlertListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentAlert"
+      required:
+        - success
+        - data
+
+    CreateAlertBody:
+      type: object
+      properties:
+        type:
+          type: string
+        location:
+          type: string
+        affected:
+          type: integer
+        severity:
+          type: string
+          enum: [Critical, High, Medium, Low]
+        status:
+          type: string
+          enum: [Active, Monitoring, Advisory, Resolved]
+        issuedAt:
+          type: ["string", "null"]
+          format: date-time
+        resolvedAt:
+          type: ["string", "null"]
+          format: date-time
+        message:
+          type: ["string", "null"]
+      required:
+        - type
+        - location
+        - affected
+
+    Disaster:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        location:
+          type: string
+        severity:
+          type: string
+          enum: [Critical, High, Medium, Low]
+        affected:
+          type: integer
+        reportedAt:
+          type: string
+          format: date-time
+        description:
+          type: ["string", "null"]
+      required:
+        - id
+        - type
+        - location
+        - severity
+        - affected
+        - reportedAt
+
+    DisasterItemResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/Disaster"
+      required:
+        - success
+        - data
+
+    DisasterListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Disaster"
+      required:
+        - success
+        - count
+        - data
+
+    CreateDisasterBody:
+      type: object
+      properties:
+        type:
+          type: string
+        location:
+          type: string
+        affected:
+          type: integer
+        severity:
+          type: string
+          enum: [Critical, High, Medium, Low]
+        reportedAt:
+          type: ["string", "null"]
+          format: date-time
+        description:
+          type: ["string", "null"]
+      required:
+        - type
+        - location
+        - affected
+
+    StatCard:
+      type: object
+      properties:
+        value:
+          type: string
+        change:
+          type: string
+        description:
+          type: string
+      required:
+        - value
+        - change
+        - description
+
+    DashboardStatsData:
+      type: object
+      properties:
+        activeDisasters:
+          $ref: "#/components/schemas/StatCard"
+        peopleAffected:
+          $ref: "#/components/schemas/StatCard"
+        responseTeams:
+          $ref: "#/components/schemas/StatCard"
+        avgResponseTime:
+          $ref: "#/components/schemas/StatCard"
+      required:
+        - activeDisasters
+        - peopleAffected
+        - responseTeams
+        - avgResponseTime
+
+    DashboardStatsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/DashboardStatsData"
+      required:
+        - success
+        - data
+
+    DisasterByType:
+      type: object
+      properties:
+        type:
+          type: string
+        count:
+          type: integer
+        totalAffected:
+          type: integer
+      required:
+        - type
+        - count
+        - totalAffected
+
+    DisastersByTypeResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/DisasterByType"
+      required:
+        - success
+        - data

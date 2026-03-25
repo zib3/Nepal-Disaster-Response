@@ -1,0 +1,278 @@
+# Nepal Disaster Response — Project Documentation
+
+This document describes the backend API, data models, authentication, common request/response formats, environment variables, and how to run the project.
+
+## Project overview
+
+A disaster monitoring and response system with REST APIs for users, alerts, disasters and statistics. The backend is an Express + MongoDB application. The client is a Vite + React TypeScript app located in the client/ folder.
+
+## Quick start (backend)
+
+1. Install dependencies
+
+   cd full
+   npm install
+
+2. Set environment variables (see section below)
+
+3. Run server
+
+   npm run dev
+
+4. API base path: http://localhost:PORT/api (PORT from env or default)
+
+Note: client runs separately in client/ (vite). See client/README.md.
+
+
+## Environment variables
+
+- MONGO_URI — MongoDB connection string
+- JWT_SECRET — Secret for signing JWT tokens
+- JWT_EXPIRE — Optional, token expiry (e.g. "30d")
+- PORT — Server port
+- NODE_ENV — development | production
+
+
+## Authentication
+
+- JWT-based. Login / register endpoints return a token.
+- For protected routes include header: `Authorization: Bearer <token>`
+
+
+## Data models
+
+User
+- name: String (required)
+- email: String (required, unique)
+- password: String (required, stored hashed, omitted from normal responses)
+- role: String (enum: admin, responder, coordinator, viewer) default viewer
+- organization: String
+- phone: String
+- isActive: Boolean
+- lastLogin: Date
+
+Alert
+- type: String (required)
+- location: String (required)
+- severity: String (enum: Critical, High, Medium, Low) default Medium
+- status: String (enum: Active, Monitoring, Advisory, Resolved) default Active
+- affected: Number (required)
+- issuedAt: Date (default now)
+- resolvedAt: Date
+- message: String
+- createdBy: ObjectId -> User (required)
+
+Disaster
+- type: String (required)
+- location: String (required)
+- severity: String (enum: Critical, High, Medium, Low) default Medium
+- affected: Number (required)
+- reportedAt: Date (default now)
+- description: String
+
+
+## API Endpoints
+
+All responses use JSON. Error responses have one of these shapes:
+- Validation error (400): { errors: [ ... ] }
+- Not found (404): { success: false, message: '...' }
+- Unauthorized (401): { message: 'Invalid credentials' } or similar
+- Server error (500): { success: false, message: 'Server Error', error: '<error message>' }
+
+Base URL: /api
+
+1) Auth
+
+- POST /api/auth/register
+  - Access: Public
+  - Request body (JSON):
+    {
+      "name": "string",
+      "email": "user@example.com",
+      "password": "string (>=6)",
+      "role": "admin|responder|coordinator|viewer (optional)",
+      "organization": "string (optional)",
+      "phone": "string (optional)"
+    }
+  - Success 201:
+    { "success": true, "token": "<jwt>" }
+  - Errors: 400 (validation), 400 (user exists), 500
+
+- POST /api/auth/login
+  - Access: Public
+  - Request body (JSON): { "email": "user@example.com", "password": "string" }
+  - Success 200: { "success": true, "token": "<jwt>" }
+  - Errors: 400 (validation), 401 (invalid credentials), 500
+
+- GET /api/auth/me
+  - Access: Private (Authorization header)
+  - Success 200: { "success": true, "data": <user object> }
+  - Note: Router implements this as GET (some docstrings said POST)
+
+2) Users
+
+- GET /api/users
+  - Access: Private
+  - Success 200:
+    {
+      "success": true,
+      "count": <number>,
+      "data": [ { user objects without password } ]
+    }
+
+- GET /api/users/:id
+  - Access: Private
+  - Success 200: { "success": true, "data": <user object without password> }
+  - Errors: 404 if not found
+
+3) Alerts
+
+- GET /api/alerts
+  - Access: Private
+  - Response 200:
+    {
+      "success": true,
+      "count": <number>,
+      "data": [
+        { alert objects with createdBy populated (name, email) }
+      ]
+    }
+
+- POST /api/alerts
+  - Access: Private
+  - Request body (JSON):
+    {
+      "type": "Earthquake",
+      "location": "Kathmandu, Nepal",
+      "affected": 123,
+      "severity": "High",        // optional
+      "status": "Active",       // optional
+      "issuedAt": "2026-03-25T...Z", // optional
+      "resolvedAt": "2026-03-25T...Z", // optional
+      "message": "Additional details"
+    }
+  - Server attaches createdBy from token.
+  - Success 201: { "success": true, "data": <created alert object> }
+
+- GET /api/alerts/recent
+  - Access: Private
+  - Response 200:
+    { "success": true, "data": [ { id, type, location, time, severity, affected, status }, ... ] }
+  - Returns up to 10 most recent alerts. The `time` field is a humanized string like "5 minutes ago" or "2 hours ago".
+
+4) Disasters
+
+- GET /api/disasters
+  - Access: Private
+  - Response 200: { "success": true, "count": <number>, "data": [<disaster objects>] }
+
+- POST /api/disasters
+  - Access: Private
+  - Request body (JSON):
+    {
+      "type": "Landslide",
+      "location": "Pokhara, Nepal",
+      "affected": 45,
+      "severity": "Medium",      // optional
+      "reportedAt": "2026-03-25T...Z", // optional
+      "description": "Details"
+    }
+  - Success 201: { "success": true, "data": <created disaster object> }
+  - Server emits real-time event `new-disaster` on configured socket room `disaster-monitoring` when a disaster is created.
+
+- GET /api/disasters/:id
+  - Access: Private
+  - Success 200: { "success": true, "data": <disaster object> }
+  - Errors: 404 if not found
+
+5) Stats
+
+- GET /api/stats/dashboard
+  - Access: Private
+  - Success 200:
+    { "success": true, "data": {
+        "activeDisasters": { "value": "<string>", "change": "<string>", "description": "..." },
+        "peopleAffected": { "value": "<string>", "change": "<string>", "description": "..." },
+        "responseTeams": { "value": "<string>", "change": "<string>", "description": "..." },
+        "avgResponseTime": { "value": "<string>", "change": "<string>", "description": "..." }
+      }
+    }
+  - Note: avgResponseTime currently returns mock string (e.g., "14 min").
+
+- GET /api/stats/disasters-by-type
+  - Access: Private
+  - Success 200: { "success": true, "data": [ { _id: "<type>", count: <number>, totalAffected: <number> }, ... ] }
+
+
+## Real-time events (server-side)
+
+- Socket room: 'disaster-monitoring'
+- Emits:
+  - 'new-alert' when an alert is created (payload: created alert object)
+  - 'new-disaster' when a disaster is created (payload: created disaster object)
+
+Client-side code uses socketService (client/src/services/socketService.ts) and a useSocket hook.
+
+
+## Common response examples
+
+Success (single item):
+{
+  "success": true,
+  "data": { ... }
+}
+
+Success (list):
+{
+  "success": true,
+  "count": 3,
+  "data": [ ... ]
+}
+
+Validation error (example 400):
+{
+  "errors": [
+    { "msg": "Name is required", "param": "name", "location": "body" }
+  ]
+}
+
+Server error (500):
+{
+  "success": false,
+  "message": "Server Error",
+  "error": "<error message>"
+}
+
+
+## Testing the API
+
+- Quick manual tests with curl or Postman.
+- Example: register
+
+  curl -X POST http://localhost:3000/api/auth/register \
+    -H "Content-Type: application/json" \
+    -d '{"name":"Test User","email":"test@example.com","password":"secret123"}'
+
+- Example: get recent alerts (replace TOKEN)
+
+  curl -H "Authorization: Bearer TOKEN" http://localhost:3000/api/alerts/recent
+
+
+## Notes and developer tips
+
+- Password hashing and JWT helpers are implemented on the User model.
+- The alerts and disasters controllers emit socket events to update real-time dashboards.
+- The code returns populated user details for alerts (createdBy populated with name and email).
+- Some docstrings in code are slightly out-of-sync (e.g., authController.getMe docstring mentions POST but route uses GET). The router behavior is the source of truth.
+
+
+## Further improvements (ideas)
+
+- Add request body validation for alerts and disasters (express-validator used for auth routes; extend for others).
+- Add pagination and filtering to list endpoints.
+- Add role-based authorization middleware (e.g., only responders can create alerts/disasters).
+- Add OpenAPI (Swagger) spec and serve interactive docs.
+
+
+---
+Generated: March 25, 2026

@@ -1,0 +1,15 @@
+packages:
+  "framer-motion": "For fluid entry animations and page transitions"
+  "recharts": "For rendering the disasters by type bar chart on the dashboard"
+  "date-fns": "For formatting timestamps"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes without style conflicts"
+
+images:
+  - path: "artifacts/disaster-dashboard/public/images/auth-bg.png"
+    description: "Dark, moody, abstract topographic map background with subtle glowing cyan and red digital nodes representing emergency response data points, cinematic lighting, highly professional and modern"
+    aspect_ratio: "16:9"
+
+notes:
+  - "The API client hooks are generated in @workspace/api-client-react."
+  - "Authorization headers (Bearer token) are manually injected into the 'request' option of each generated hook call."

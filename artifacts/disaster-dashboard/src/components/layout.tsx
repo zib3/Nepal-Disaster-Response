@@ -1,9 +1,10 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useCurrentUser } from "@/lib/auth";
-import { LayoutDashboard, AlertTriangle, ShieldAlert, Users, LogOut, Menu, Activity } from "lucide-react";
+import { LayoutDashboard, AlertTriangle, ShieldAlert, Users, LogOut, Menu, Activity, Wifi, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
+import { useSocket, useSocketStatus } from "@/hooks/useSocket";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -18,6 +19,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: userResponse } = useCurrentUser();
   const user = userResponse?.data;
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  
+  useSocket();
+  const isConnected = useSocketStatus();
 
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
@@ -71,6 +75,15 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="p-4 border-t border-border/50">
+          {/* Real-time connection status */}
+          <div className={cn(
+            "flex items-center gap-2 px-3 py-2 rounded-lg mb-3 text-xs font-medium",
+            isConnected ? "bg-green-500/10 text-green-400" : "bg-yellow-500/10 text-yellow-500"
+          )}>
+            {isConnected ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+            {isConnected ? "Live Updates Active" : "Connecting..."}
+          </div>
+
           <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-secondary/50 border border-border/50 mb-3">
             <div className="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center font-bold text-sm">
               {user?.name?.charAt(0) || "U"}

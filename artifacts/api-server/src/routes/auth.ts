@@ -88,8 +88,8 @@ router.get("/auth/me", requireAuth, async (req: AuthRequest, res): Promise<void>
       organization: user.organization,
       phone: user.phone,
       isActive: user.isActive,
-      lastLogin: user.lastLogin?.toISOString() ?? null,
-      createdAt: user.createdAt.toISOString(),
+      lastLogin: user.lastLogin ?? null,
+      createdAt: user.createdAt,
     },
   });
   res.json(data);

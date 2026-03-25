@@ -15,8 +15,8 @@ function mapUser(user: typeof usersTable.$inferSelect) {
     organization: user.organization,
     phone: user.phone,
     isActive: user.isActive,
-    lastLogin: user.lastLogin?.toISOString() ?? null,
-    createdAt: user.createdAt.toISOString(),
+    lastLogin: user.lastLogin ?? null,
+    createdAt: user.createdAt,
   };
 }
 

@@ -16,6 +16,7 @@ Nepal Disaster Response — a full-stack disaster monitoring and management syst
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 - **Auth**: JWT (jsonwebtoken + bcryptjs), Bearer token in Authorization header
+- **Real-time**: Socket.IO (server + client), HTTP long-polling transport, room `disaster-monitoring`
 - **Frontend**: React + Vite + Wouter + React Query + Tailwind CSS + Recharts
 
 ## Structure

@@ -8,6 +8,7 @@ import {
   GetDisasterResponse,
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
+import { emitToRoom } from "../lib/socket";
 
 const router: IRouter = Router();
 
@@ -18,7 +19,7 @@ function mapDisaster(d: typeof disastersTable.$inferSelect) {
     location: d.location,
     severity: d.severity,
     affected: d.affected,
-    reportedAt: d.reportedAt.toISOString(),
+    reportedAt: d.reportedAt,
     description: d.description,
   };
 }
@@ -54,7 +55,9 @@ router.post("/disasters", requireAuth, async (req, res): Promise<void> => {
     })
     .returning();
 
-  res.status(201).json({ success: true, data: mapDisaster(disaster) });
+  const payload = mapDisaster(disaster);
+  emitToRoom("new-disaster", payload);
+  res.status(201).json({ success: true, data: payload });
 });
 
 router.get("/disasters/:id", requireAuth, async (req, res): Promise<void> => {

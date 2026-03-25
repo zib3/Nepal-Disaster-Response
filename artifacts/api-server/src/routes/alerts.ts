@@ -7,6 +7,7 @@ import {
   ListRecentAlertsResponse,
 } from "@workspace/api-zod";
 import { requireAuth, type AuthRequest } from "../middlewares/auth";
+import { emitToRoom } from "../lib/socket";
 
 const router: IRouter = Router();
 
@@ -81,8 +82,8 @@ router.get("/alerts", requireAuth, async (_req, res): Promise<void> => {
       severity: r.severity,
       status: r.status,
       affected: r.affected,
-      issuedAt: r.issuedAt.toISOString(),
-      resolvedAt: r.resolvedAt?.toISOString() ?? null,
+      issuedAt: r.issuedAt,
+      resolvedAt: r.resolvedAt ?? null,
       message: r.message,
       createdById: r.createdById,
       createdByName: r.createdByName ?? null,
@@ -116,23 +117,24 @@ router.post("/alerts", requireAuth, async (req: AuthRequest, res): Promise<void>
     })
     .returning();
 
-  res.status(201).json({
-    success: true,
-    data: {
-      id: alert.id,
-      type: alert.type,
-      location: alert.location,
-      severity: alert.severity,
-      status: alert.status,
-      affected: alert.affected,
-      issuedAt: alert.issuedAt.toISOString(),
-      resolvedAt: alert.resolvedAt?.toISOString() ?? null,
-      message: alert.message,
-      createdById: alert.createdById,
-      createdByName: null,
-      createdByEmail: null,
-    },
-  });
+  const payload = {
+    id: alert.id,
+    type: alert.type,
+    location: alert.location,
+    severity: alert.severity,
+    status: alert.status,
+    affected: alert.affected,
+    issuedAt: alert.issuedAt.toISOString(),
+    resolvedAt: alert.resolvedAt?.toISOString() ?? null,
+    message: alert.message,
+    createdById: alert.createdById,
+    createdByName: null,
+    createdByEmail: null,
+  };
+
+  emitToRoom("new-alert", payload);
+
+  res.status(201).json({ success: true, data: payload });
 });
 
 export default router;

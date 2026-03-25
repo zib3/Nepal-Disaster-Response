@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useGetMe } from "@workspace/api-client-react";
+import { getGetMeQueryKey, useGetMe } from "@workspace/api-client-react";
 import { getAuthHeaders } from "./utils";
 
 type AuthContextType = {
@@ -51,6 +51,12 @@ export function useCurrentUser() {
     query: {
       enabled: isAuthenticated,
       retry: false,
+      queryKey: getGetMeQueryKey(),
     }
   });
+}
+
+export function useUserRole(): string | null {
+  const { data: userResponse } = useCurrentUser();
+  return userResponse?.data?.role ?? null;
 }

@@ -38,3 +38,9 @@ export function emitToRoom(event: string, data: unknown): void {
   if (!io) return;
   io.to(SOCKET_ROOM).emit(event, data);
 }
+
+// Dev-only event envelope used to keep realtime payloads consistent.
+// `data` contains the event-specific payload.
+export function emitToRoomV1<T>(event: string, data: T): void {
+  emitToRoom(event, { version: 1, data });
+}

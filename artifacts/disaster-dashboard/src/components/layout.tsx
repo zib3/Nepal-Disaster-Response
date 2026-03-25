@@ -1,7 +1,8 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth, useCurrentUser } from "@/lib/auth";
-import { LayoutDashboard, AlertTriangle, ShieldAlert, Users, LogOut, Menu, Activity, Wifi, WifiOff } from "lucide-react";
+import { useUserRole } from "@/lib/auth";
+import { LayoutDashboard, AlertTriangle, ShieldAlert, Users, LogOut, Menu, Activity, Bell, Wifi, WifiOff, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { useSocket, useSocketStatus } from "@/hooks/useSocket";
@@ -9,8 +10,10 @@ import { useSocket, useSocketStatus } from "@/hooks/useSocket";
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/alerts", label: "Active Alerts", icon: AlertTriangle },
+  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/disasters", label: "Disasters", icon: ShieldAlert },
   { href: "/users", label: "Personnel", icon: Users },
+  { href: "/audit-logs", label: "Audit Logs", icon: ScrollText },
 ];
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -18,6 +21,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { logout } = useAuth();
   const { data: userResponse } = useCurrentUser();
   const user = userResponse?.data;
+  const userRole = useUserRole();
+  const isAdmin = userRole === "admin";
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   
   useSocket();
@@ -50,28 +55,38 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
         <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
           <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4 px-2">Navigation</div>
-          {navItems.map((item) => {
-            const isActive = location === item.href;
-            return (
-              <Link key={item.href} href={item.href} className="block">
-                <span className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group relative",
-                  isActive 
-                    ? "text-primary bg-primary/10" 
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-                )} onClick={() => setMobileMenuOpen(false)}>
-                  <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground")} />
-                  {item.label}
-                  {isActive && (
-                    <motion.div 
-                      layoutId="active-nav" 
-                      className="absolute left-0 w-1 h-6 bg-primary rounded-r-full" 
+          {navItems
+            .filter((item) => {
+              if (item.href === "/" || item.href === "/users" || item.href === "/audit-logs") return isAdmin;
+              return true;
+            })
+            .map((item) => {
+              const isActive = location === item.href;
+              return (
+                <Link key={item.href} href={item.href} className="block">
+                  <span
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group relative",
+                      isActive
+                        ? "text-primary bg-primary/10"
+                        : "text-muted-foreground hover:text-foreground hover:bg-secondary",
+                    )}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <item.icon
+                      className={cn(
+                        "h-5 w-5",
+                        isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
+                      )}
                     />
-                  )}
-                </span>
-              </Link>
-            );
-          })}
+                    {item.label}
+                    {isActive && (
+                      <motion.div layoutId="active-nav" className="absolute left-0 w-1 h-6 bg-primary rounded-r-full" />
+                    )}
+                  </span>
+                </Link>
+              );
+            })}
         </nav>
 
         <div className="p-4 border-t border-border/50">
@@ -119,8 +134,9 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             {children}
           </motion.div>
         </div>
+
       </main>
-      
+
       {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div 

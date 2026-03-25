@@ -11,6 +11,10 @@ export interface Disaster {
   id: number;
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   severity: DisasterSeverity;
   affected: number;
   reportedAt: Date;

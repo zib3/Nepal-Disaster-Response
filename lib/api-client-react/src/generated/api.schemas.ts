@@ -105,10 +105,18 @@ export interface Alert {
   id: number;
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   severity: AlertSeverity;
   status: AlertStatus;
   affected: number;
   issuedAt: string;
+  /** @nullable */
+  acknowledgedAt?: string | null;
+  /** @nullable */
+  acknowledgedById?: number | null;
   /** @nullable */
   resolvedAt?: string | null;
   /** @nullable */
@@ -156,6 +164,10 @@ export interface RecentAlert {
   id: number;
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   time: string;
   severity: RecentAlertSeverity;
   affected: number;
@@ -190,6 +202,10 @@ export const CreateAlertBodyStatus = {
 export interface CreateAlertBody {
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   affected: number;
   severity?: CreateAlertBodySeverity;
   status?: CreateAlertBodyStatus;
@@ -215,6 +231,10 @@ export interface Disaster {
   id: number;
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   severity: DisasterSeverity;
   affected: number;
   reportedAt: string;
@@ -246,12 +266,93 @@ export const CreateDisasterBodySeverity = {
 export interface CreateDisasterBody {
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   affected: number;
   severity?: CreateDisasterBodySeverity;
   /** @nullable */
   reportedAt?: string | null;
   /** @nullable */
   description?: string | null;
+}
+
+export type AckAlertBodyStatus =
+  (typeof AckAlertBodyStatus)[keyof typeof AckAlertBodyStatus];
+
+export const AckAlertBodyStatus = {
+  Active: "Active",
+  Monitoring: "Monitoring",
+  Advisory: "Advisory",
+  Resolved: "Resolved",
+} as const;
+
+export interface AckAlertBody {
+  status: AckAlertBodyStatus;
+  /** @nullable */
+  message?: string | null;
+}
+
+export type NotificationMetadata = { [key: string]: unknown };
+
+export interface Notification {
+  id: number;
+  type: string;
+  entityType: string;
+  entityId: number;
+  isRead: boolean;
+  /** @nullable */
+  readAt?: string | null;
+  createdAt: string;
+  metadata?: NotificationMetadata;
+}
+
+export interface NotificationListResponse {
+  success: boolean;
+  count: number;
+  data: Notification[];
+}
+
+export type NotificationReadResponseData = {
+  id: number;
+  isRead: boolean;
+  /** @nullable */
+  readAt: string | null;
+};
+
+export interface NotificationReadResponse {
+  success: boolean;
+  data: NotificationReadResponseData;
+}
+
+export type AuditLogMetadata = { [key: string]: unknown };
+
+export interface AuditLog {
+  id: number;
+  /** @nullable */
+  actorId?: number | null;
+  eventType: string;
+  entityType: string;
+  /** @nullable */
+  entityId?: number | null;
+  metadata?: AuditLogMetadata;
+  createdAt: string;
+}
+
+export interface AuditLogListResponse {
+  success: boolean;
+  count: number;
+  data: AuditLog[];
+}
+
+export interface CsvImportRequest {
+  csv: string;
+}
+
+export interface CsvImportResponse {
+  success: boolean;
+  inserted: number;
 }
 
 export interface StatCard {
@@ -282,3 +383,9 @@ export interface DisastersByTypeResponse {
   success: boolean;
   data: DisasterByType[];
 }
+
+export type ListAuditLogsParams = {
+  eventType?: string;
+  entityType?: string;
+  entityId?: number;
+};

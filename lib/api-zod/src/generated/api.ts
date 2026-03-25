@@ -114,10 +114,14 @@ export const ListAlertsResponse = zod.object({
       id: zod.number(),
       type: zod.string(),
       location: zod.string(),
+      lat: zod.number().nullish(),
+      lng: zod.number().nullish(),
       severity: zod.enum(["Critical", "High", "Medium", "Low"]),
       status: zod.enum(["Active", "Monitoring", "Advisory", "Resolved"]),
       affected: zod.number(),
       issuedAt: zod.date(),
+      acknowledgedAt: zod.date().nullish(),
+      acknowledgedById: zod.number().nullish(),
       resolvedAt: zod.date().nullish(),
       message: zod.string().nullish(),
       createdById: zod.number().nullish(),
@@ -133,6 +137,8 @@ export const ListAlertsResponse = zod.object({
 export const CreateAlertBody = zod.object({
   type: zod.string(),
   location: zod.string(),
+  lat: zod.number().nullish(),
+  lng: zod.number().nullish(),
   affected: zod.number(),
   severity: zod.enum(["Critical", "High", "Medium", "Low"]).optional(),
   status: zod.enum(["Active", "Monitoring", "Advisory", "Resolved"]).optional(),
@@ -151,12 +157,48 @@ export const ListRecentAlertsResponse = zod.object({
       id: zod.number(),
       type: zod.string(),
       location: zod.string(),
+      lat: zod.number().nullish(),
+      lng: zod.number().nullish(),
       time: zod.string(),
       severity: zod.enum(["Critical", "High", "Medium", "Low"]),
       affected: zod.number(),
       status: zod.enum(["Active", "Monitoring", "Advisory", "Resolved"]),
     }),
   ),
+});
+
+/**
+ * @summary Acknowledge alert and update its status
+ */
+export const AckAlertParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AckAlertBody = zod.object({
+  status: zod.enum(["Active", "Monitoring", "Advisory", "Resolved"]),
+  message: zod.string().nullish(),
+});
+
+export const AckAlertResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    id: zod.number(),
+    type: zod.string(),
+    location: zod.string(),
+    lat: zod.number().nullish(),
+    lng: zod.number().nullish(),
+    severity: zod.enum(["Critical", "High", "Medium", "Low"]),
+    status: zod.enum(["Active", "Monitoring", "Advisory", "Resolved"]),
+    affected: zod.number(),
+    issuedAt: zod.date(),
+    acknowledgedAt: zod.date().nullish(),
+    acknowledgedById: zod.number().nullish(),
+    resolvedAt: zod.date().nullish(),
+    message: zod.string().nullish(),
+    createdById: zod.number().nullish(),
+    createdByName: zod.string().nullish(),
+    createdByEmail: zod.string().nullish(),
+  }),
 });
 
 /**
@@ -170,6 +212,8 @@ export const ListDisastersResponse = zod.object({
       id: zod.number(),
       type: zod.string(),
       location: zod.string(),
+      lat: zod.number().nullish(),
+      lng: zod.number().nullish(),
       severity: zod.enum(["Critical", "High", "Medium", "Low"]),
       affected: zod.number(),
       reportedAt: zod.date(),
@@ -184,6 +228,8 @@ export const ListDisastersResponse = zod.object({
 export const CreateDisasterBody = zod.object({
   type: zod.string(),
   location: zod.string(),
+  lat: zod.number().nullish(),
+  lng: zod.number().nullish(),
   affected: zod.number(),
   severity: zod.enum(["Critical", "High", "Medium", "Low"]).optional(),
   reportedAt: zod.date().nullish(),
@@ -203,6 +249,8 @@ export const GetDisasterResponse = zod.object({
     id: zod.number(),
     type: zod.string(),
     location: zod.string(),
+    lat: zod.number().nullish(),
+    lng: zod.number().nullish(),
     severity: zod.enum(["Critical", "High", "Medium", "Low"]),
     affected: zod.number(),
     reportedAt: zod.date(),
@@ -251,4 +299,89 @@ export const GetDisastersByTypeResponse = zod.object({
       totalAffected: zod.number(),
     }),
   ),
+});
+
+/**
+ * @summary List notifications for the current user
+ */
+export const ListNotificationsResponse = zod.object({
+  success: zod.boolean(),
+  count: zod.number(),
+  data: zod.array(
+    zod.object({
+      id: zod.number(),
+      type: zod.string(),
+      entityType: zod.string(),
+      entityId: zod.number(),
+      isRead: zod.boolean(),
+      readAt: zod.date().nullish(),
+      createdAt: zod.date(),
+      metadata: zod.object({}).passthrough().optional(),
+    }),
+  ),
+});
+
+/**
+ * @summary Mark a notification as read
+ */
+export const MarkNotificationReadParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const MarkNotificationReadResponse = zod.object({
+  success: zod.boolean(),
+  data: zod.object({
+    id: zod.number(),
+    isRead: zod.boolean(),
+    readAt: zod.date().nullable(),
+  }),
+});
+
+/**
+ * @summary List audit logs (admin)
+ */
+export const ListAuditLogsQueryParams = zod.object({
+  eventType: zod.coerce.string().optional(),
+  entityType: zod.coerce.string().optional(),
+  entityId: zod.coerce.number().optional(),
+});
+
+export const ListAuditLogsResponse = zod.object({
+  success: zod.boolean(),
+  count: zod.number(),
+  data: zod.array(
+    zod.object({
+      id: zod.number(),
+      actorId: zod.number().nullish(),
+      eventType: zod.string(),
+      entityType: zod.string(),
+      entityId: zod.number().nullish(),
+      metadata: zod.object({}).passthrough().optional(),
+      createdAt: zod.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Import alerts from a CSV payload
+ */
+export const ImportAlertsCsvBody = zod.object({
+  csv: zod.string(),
+});
+
+export const ImportAlertsCsvResponse = zod.object({
+  success: zod.boolean(),
+  inserted: zod.number(),
+});
+
+/**
+ * @summary Import disasters from a CSV payload
+ */
+export const ImportDisastersCsvBody = zod.object({
+  csv: zod.string(),
+});
+
+export const ImportDisastersCsvResponse = zod.object({
+  success: zod.boolean(),
+  inserted: zod.number(),
 });

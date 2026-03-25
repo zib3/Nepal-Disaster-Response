@@ -3,10 +3,13 @@ import { sql, eq } from "drizzle-orm";
 import { db, disastersTable, alertsTable } from "@workspace/db";
 import { GetDashboardStatsResponse, GetDisastersByTypeResponse } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
+import { requireRole } from "../middlewares/rbac";
 
 const router: IRouter = Router();
 
-router.get("/stats/dashboard", requireAuth, async (_req, res): Promise<void> => {
+const adminOnly = requireRole(["admin"]);
+
+router.get("/stats/dashboard", requireAuth, adminOnly, async (_req, res): Promise<void> => {
   const activeDisastersResult = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(disastersTable);
@@ -57,7 +60,7 @@ router.get("/stats/dashboard", requireAuth, async (_req, res): Promise<void> => 
   res.json(data);
 });
 
-router.get("/stats/disasters-by-type", requireAuth, async (_req, res): Promise<void> => {
+router.get("/stats/disasters-by-type", requireAuth, adminOnly, async (_req, res): Promise<void> => {
   const rows = await db
     .select({
       type: disastersTable.type,

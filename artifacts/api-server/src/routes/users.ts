@@ -3,8 +3,11 @@ import { eq } from "drizzle-orm";
 import { db, usersTable } from "@workspace/db";
 import { ListUsersResponse, GetUserResponse, GetUserParams } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
+import { requireRole } from "../middlewares/rbac";
 
 const router: IRouter = Router();
+
+const adminOnly = requireRole(["admin"]);
 
 function mapUser(user: typeof usersTable.$inferSelect) {
   return {
@@ -20,7 +23,7 @@ function mapUser(user: typeof usersTable.$inferSelect) {
   };
 }
 
-router.get("/users", requireAuth, async (_req, res): Promise<void> => {
+router.get("/users", requireAuth, adminOnly, async (_req, res): Promise<void> => {
   const users = await db.select().from(usersTable).orderBy(usersTable.createdAt);
   const data = ListUsersResponse.parse({
     success: true,
@@ -30,7 +33,7 @@ router.get("/users", requireAuth, async (_req, res): Promise<void> => {
   res.json(data);
 });
 
-router.get("/users/:id", requireAuth, async (req, res): Promise<void> => {
+router.get("/users/:id", requireAuth, adminOnly, async (req, res): Promise<void> => {
   const params = GetUserParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ message: params.error.message });

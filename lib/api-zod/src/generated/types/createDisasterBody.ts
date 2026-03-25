@@ -10,6 +10,10 @@ import type { CreateDisasterBodySeverity } from "./createDisasterBodySeverity";
 export interface CreateDisasterBody {
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   affected: number;
   severity?: CreateDisasterBodySeverity;
   /** @nullable */

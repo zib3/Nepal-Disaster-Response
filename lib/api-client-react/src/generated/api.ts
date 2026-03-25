@@ -17,18 +17,25 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AckAlertBody,
   AlertItemResponse,
   AlertListResponse,
+  AuditLogListResponse,
   AuthResponse,
   CreateAlertBody,
   CreateDisasterBody,
+  CsvImportRequest,
+  CsvImportResponse,
   DashboardStatsResponse,
   DisasterItemResponse,
   DisasterListResponse,
   DisastersByTypeResponse,
   ErrorResponse,
   HealthStatus,
+  ListAuditLogsParams,
   LoginBody,
+  NotificationListResponse,
+  NotificationReadResponse,
   RecentAlertListResponse,
   RegisterBody,
   UserListResponse,
@@ -736,6 +743,93 @@ export function useListRecentAlerts<
 }
 
 /**
+ * @summary Acknowledge alert and update its status
+ */
+export const getAckAlertUrl = (id: number) => {
+  return `/api/alerts/${id}/ack`;
+};
+
+export const ackAlert = async (
+  id: number,
+  ackAlertBody: AckAlertBody,
+  options?: RequestInit,
+): Promise<AlertItemResponse> => {
+  return customFetch<AlertItemResponse>(getAckAlertUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(ackAlertBody),
+  });
+};
+
+export const getAckAlertMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ackAlert>>,
+    TError,
+    { id: number; data: BodyType<AckAlertBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ackAlert>>,
+  TError,
+  { id: number; data: BodyType<AckAlertBody> },
+  TContext
+> => {
+  const mutationKey = ["ackAlert"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ackAlert>>,
+    { id: number; data: BodyType<AckAlertBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return ackAlert(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AckAlertMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ackAlert>>
+>;
+export type AckAlertMutationBody = BodyType<AckAlertBody>;
+export type AckAlertMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Acknowledge alert and update its status
+ */
+export const useAckAlert = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ackAlert>>,
+    TError,
+    { id: number; data: BodyType<AckAlertBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof ackAlert>>,
+  TError,
+  { id: number; data: BodyType<AckAlertBody> },
+  TContext
+> => {
+  return useMutation(getAckAlertMutationOptions(options));
+};
+
+/**
  * @summary List all disasters
  */
 export const getListDisastersUrl = () => {
@@ -1132,3 +1226,578 @@ export function useGetDisastersByType<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List notifications for the current user
+ */
+export const getListNotificationsUrl = () => {
+  return `/api/notifications`;
+};
+
+export const listNotifications = async (
+  options?: RequestInit,
+): Promise<NotificationListResponse> => {
+  return customFetch<NotificationListResponse>(getListNotificationsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListNotificationsQueryKey = () => {
+  return [`/api/notifications`] as const;
+};
+
+export const getListNotificationsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listNotifications>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listNotifications>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListNotificationsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listNotifications>>
+  > = ({ signal }) => listNotifications({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listNotifications>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListNotificationsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listNotifications>>
+>;
+export type ListNotificationsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary List notifications for the current user
+ */
+
+export function useListNotifications<
+  TData = Awaited<ReturnType<typeof listNotifications>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listNotifications>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListNotificationsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Mark a notification as read
+ */
+export const getMarkNotificationReadUrl = (id: number) => {
+  return `/api/notifications/${id}/read`;
+};
+
+export const markNotificationRead = async (
+  id: number,
+  options?: RequestInit,
+): Promise<NotificationReadResponse> => {
+  return customFetch<NotificationReadResponse>(getMarkNotificationReadUrl(id), {
+    ...options,
+    method: "PATCH",
+  });
+};
+
+export const getMarkNotificationReadMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markNotificationRead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof markNotificationRead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["markNotificationRead"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof markNotificationRead>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return markNotificationRead(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MarkNotificationReadMutationResult = NonNullable<
+  Awaited<ReturnType<typeof markNotificationRead>>
+>;
+
+export type MarkNotificationReadMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Mark a notification as read
+ */
+export const useMarkNotificationRead = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof markNotificationRead>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof markNotificationRead>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getMarkNotificationReadMutationOptions(options));
+};
+
+/**
+ * @summary List audit logs (admin)
+ */
+export const getListAuditLogsUrl = (params?: ListAuditLogsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/audit-logs?${stringifiedParams}`
+    : `/api/audit-logs`;
+};
+
+export const listAuditLogs = async (
+  params?: ListAuditLogsParams,
+  options?: RequestInit,
+): Promise<AuditLogListResponse> => {
+  return customFetch<AuditLogListResponse>(getListAuditLogsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAuditLogsQueryKey = (params?: ListAuditLogsParams) => {
+  return [`/api/audit-logs`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAuditLogsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAuditLogs>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAuditLogsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAuditLogs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAuditLogsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAuditLogs>>> = ({
+    signal,
+  }) => listAuditLogs(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAuditLogs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAuditLogsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAuditLogs>>
+>;
+export type ListAuditLogsQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary List audit logs (admin)
+ */
+
+export function useListAuditLogs<
+  TData = Awaited<ReturnType<typeof listAuditLogs>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: ListAuditLogsParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAuditLogs>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAuditLogsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Export alerts as CSV
+ */
+export const getExportAlertsCsvUrl = () => {
+  return `/api/bulk/alerts/export`;
+};
+
+export const exportAlertsCsv = async (
+  options?: RequestInit,
+): Promise<string> => {
+  return customFetch<string>(getExportAlertsCsvUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getExportAlertsCsvQueryKey = () => {
+  return [`/api/bulk/alerts/export`] as const;
+};
+
+export const getExportAlertsCsvQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportAlertsCsv>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportAlertsCsv>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExportAlertsCsvQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof exportAlertsCsv>>> = ({
+    signal,
+  }) => exportAlertsCsv({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof exportAlertsCsv>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ExportAlertsCsvQueryResult = NonNullable<
+  Awaited<ReturnType<typeof exportAlertsCsv>>
+>;
+export type ExportAlertsCsvQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Export alerts as CSV
+ */
+
+export function useExportAlertsCsv<
+  TData = Awaited<ReturnType<typeof exportAlertsCsv>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportAlertsCsv>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getExportAlertsCsvQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Import alerts from a CSV payload
+ */
+export const getImportAlertsCsvUrl = () => {
+  return `/api/bulk/alerts/import`;
+};
+
+export const importAlertsCsv = async (
+  csvImportRequest: CsvImportRequest,
+  options?: RequestInit,
+): Promise<CsvImportResponse> => {
+  return customFetch<CsvImportResponse>(getImportAlertsCsvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(csvImportRequest),
+  });
+};
+
+export const getImportAlertsCsvMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importAlertsCsv>>,
+    TError,
+    { data: BodyType<CsvImportRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importAlertsCsv>>,
+  TError,
+  { data: BodyType<CsvImportRequest> },
+  TContext
+> => {
+  const mutationKey = ["importAlertsCsv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importAlertsCsv>>,
+    { data: BodyType<CsvImportRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importAlertsCsv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportAlertsCsvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importAlertsCsv>>
+>;
+export type ImportAlertsCsvMutationBody = BodyType<CsvImportRequest>;
+export type ImportAlertsCsvMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Import alerts from a CSV payload
+ */
+export const useImportAlertsCsv = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importAlertsCsv>>,
+    TError,
+    { data: BodyType<CsvImportRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importAlertsCsv>>,
+  TError,
+  { data: BodyType<CsvImportRequest> },
+  TContext
+> => {
+  return useMutation(getImportAlertsCsvMutationOptions(options));
+};
+
+/**
+ * @summary Export disasters as CSV
+ */
+export const getExportDisastersCsvUrl = () => {
+  return `/api/bulk/disasters/export`;
+};
+
+export const exportDisastersCsv = async (
+  options?: RequestInit,
+): Promise<string> => {
+  return customFetch<string>(getExportDisastersCsvUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getExportDisastersCsvQueryKey = () => {
+  return [`/api/bulk/disasters/export`] as const;
+};
+
+export const getExportDisastersCsvQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportDisastersCsv>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportDisastersCsv>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExportDisastersCsvQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof exportDisastersCsv>>
+  > = ({ signal }) => exportDisastersCsv({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof exportDisastersCsv>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ExportDisastersCsvQueryResult = NonNullable<
+  Awaited<ReturnType<typeof exportDisastersCsv>>
+>;
+export type ExportDisastersCsvQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Export disasters as CSV
+ */
+
+export function useExportDisastersCsv<
+  TData = Awaited<ReturnType<typeof exportDisastersCsv>>,
+  TError = ErrorType<ErrorResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof exportDisastersCsv>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getExportDisastersCsvQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Import disasters from a CSV payload
+ */
+export const getImportDisastersCsvUrl = () => {
+  return `/api/bulk/disasters/import`;
+};
+
+export const importDisastersCsv = async (
+  csvImportRequest: CsvImportRequest,
+  options?: RequestInit,
+): Promise<CsvImportResponse> => {
+  return customFetch<CsvImportResponse>(getImportDisastersCsvUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(csvImportRequest),
+  });
+};
+
+export const getImportDisastersCsvMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importDisastersCsv>>,
+    TError,
+    { data: BodyType<CsvImportRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof importDisastersCsv>>,
+  TError,
+  { data: BodyType<CsvImportRequest> },
+  TContext
+> => {
+  const mutationKey = ["importDisastersCsv"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof importDisastersCsv>>,
+    { data: BodyType<CsvImportRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return importDisastersCsv(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ImportDisastersCsvMutationResult = NonNullable<
+  Awaited<ReturnType<typeof importDisastersCsv>>
+>;
+export type ImportDisastersCsvMutationBody = BodyType<CsvImportRequest>;
+export type ImportDisastersCsvMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Import disasters from a CSV payload
+ */
+export const useImportDisastersCsv = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof importDisastersCsv>>,
+    TError,
+    { data: BodyType<CsvImportRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof importDisastersCsv>>,
+  TError,
+  { data: BodyType<CsvImportRequest> },
+  TContext
+> => {
+  return useMutation(getImportDisastersCsvMutationOptions(options));
+};

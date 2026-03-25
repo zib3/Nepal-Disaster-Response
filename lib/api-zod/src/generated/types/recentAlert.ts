@@ -12,6 +12,10 @@ export interface RecentAlert {
   id: number;
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   time: string;
   severity: RecentAlertSeverity;
   affected: number;

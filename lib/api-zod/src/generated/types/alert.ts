@@ -12,10 +12,18 @@ export interface Alert {
   id: number;
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   severity: AlertSeverity;
   status: AlertStatus;
   affected: number;
   issuedAt: Date;
+  /** @nullable */
+  acknowledgedAt?: Date | null;
+  /** @nullable */
+  acknowledgedById?: number | null;
   /** @nullable */
   resolvedAt?: Date | null;
   /** @nullable */

@@ -66,6 +66,19 @@ export default defineConfig({
       strict: true,
       deny: ["**/.*"],
     },
+    // Dev-only: forward API + socket traffic to the backend running on :3001.
+    // This makes calls to `/api/*` work when the frontend dev server is on :5173.
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:3001",
+        changeOrigin: true,
+      },
+      "/socket.io": {
+        target: "http://127.0.0.1:3001",
+        changeOrigin: true,
+        ws: true,
+      },
+    },
   },
   preview: {
     port,

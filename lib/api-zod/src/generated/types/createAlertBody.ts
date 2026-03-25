@@ -11,6 +11,10 @@ import type { CreateAlertBodyStatus } from "./createAlertBodyStatus";
 export interface CreateAlertBody {
   type: string;
   location: string;
+  /** @nullable */
+  lat?: number | null;
+  /** @nullable */
+  lng?: number | null;
   affected: number;
   severity?: CreateAlertBodySeverity;
   status?: CreateAlertBodyStatus;

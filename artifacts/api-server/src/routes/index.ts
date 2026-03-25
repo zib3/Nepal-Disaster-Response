@@ -5,6 +5,9 @@ import usersRouter from "./users";
 import alertsRouter from "./alerts";
 import disastersRouter from "./disasters";
 import statsRouter from "./stats";
+import notificationsRouter from "./notifications";
+import auditRouter from "./audit";
+import bulkRouter from "./bulk";
 
 const router: IRouter = Router();
 
@@ -14,5 +17,8 @@ router.use(usersRouter);
 router.use(alertsRouter);
 router.use(disastersRouter);
 router.use(statsRouter);
+router.use(notificationsRouter);
+router.use(auditRouter);
+router.use(bulkRouter);
 
 export default router;

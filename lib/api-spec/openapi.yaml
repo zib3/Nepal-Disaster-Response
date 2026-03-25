@@ -214,6 +214,57 @@ paths:
               schema:
                 $ref: "#/components/schemas/RecentAlertListResponse"
 
+  /alerts/{id}/ack:
+    patch:
+      operationId: ackAlert
+      tags: [alerts]
+      summary: Acknowledge alert and update its status
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AckAlertBody"
+      responses:
+        "200":
+          description: Alert updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertItemResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Alert not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /disasters:
     get:
       operationId: listDisasters
@@ -310,6 +361,229 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DisastersByTypeResponse"
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List notifications for the current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Notifications list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationListResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /notifications/{id}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a notification as read
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Notification updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationReadResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      summary: List audit logs (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: eventType
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: entityType
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: entityId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Audit logs list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogListResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bulk/alerts/export:
+    get:
+      operationId: exportAlertsCsv
+      tags: [bulk]
+      summary: Export alerts as CSV
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Alerts CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bulk/alerts/import:
+    post:
+      operationId: importAlertsCsv
+      tags: [bulk]
+      summary: Import alerts from a CSV payload
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CsvImportRequest"
+      responses:
+        "200":
+          description: Alerts import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsvImportResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bulk/disasters/export:
+    get:
+      operationId: exportDisastersCsv
+      tags: [bulk]
+      summary: Export disasters as CSV
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Disasters CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bulk/disasters/import:
+    post:
+      operationId: importDisastersCsv
+      tags: [bulk]
+      summary: Import disasters from a CSV payload
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CsvImportRequest"
+      responses:
+        "200":
+          description: Disasters import result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsvImportResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
 components:
   securitySchemes:
@@ -453,6 +727,10 @@ components:
           type: string
         location:
           type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
         severity:
           type: string
           enum: [Critical, High, Medium, Low]
@@ -464,6 +742,11 @@ components:
         issuedAt:
           type: string
           format: date-time
+        acknowledgedAt:
+          type: ["string", "null"]
+          format: date-time
+        acknowledgedById:
+          type: ["integer", "null"]
         resolvedAt:
           type: ["string", "null"]
           format: date-time
@@ -520,6 +803,10 @@ components:
           type: string
         location:
           type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
         time:
           type: string
         severity:
@@ -559,6 +846,10 @@ components:
           type: string
         location:
           type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
         affected:
           type: integer
         severity:
@@ -589,6 +880,10 @@ components:
           type: string
         location:
           type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
         severity:
           type: string
           enum: [Critical, High, Medium, Low]
@@ -641,6 +936,10 @@ components:
           type: string
         location:
           type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
         affected:
           type: integer
         severity:
@@ -655,6 +954,143 @@ components:
         - type
         - location
         - affected
+
+    AckAlertBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [Active, Monitoring, Advisory, Resolved]
+        message:
+          type: ["string", "null"]
+      required:
+        - status
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: integer
+        isRead:
+          type: boolean
+        readAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+      required:
+        - id
+        - type
+        - entityType
+        - entityId
+        - isRead
+        - createdAt
+    NotificationListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+      required:
+        - success
+        - count
+        - data
+
+    NotificationReadResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+            isRead:
+              type: boolean
+            readAt:
+              type: ["string", "null"]
+              format: date-time
+          required:
+            - id
+            - isRead
+            - readAt
+      required:
+        - success
+        - data
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        actorId:
+          type: ["integer", "null"]
+        eventType:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: ["integer", "null"]
+        metadata:
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - eventType
+        - entityType
+        - createdAt
+
+    AuditLogListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLog"
+      required:
+        - success
+        - count
+        - data
+
+    CsvImportRequest:
+      type: object
+      properties:
+        csv:
+          type: string
+      required:
+        - csv
+
+    CsvImportResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        inserted:
+          type: integer
+      required:
+        - success
+        - inserted
 
     StatCard:
       type: object
